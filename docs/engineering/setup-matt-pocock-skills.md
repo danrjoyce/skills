@@ -83,6 +83,8 @@ One long-standing complaint says yes, in these words: *"having a skill to set up
 
 ## It's working if
 
+- The closing report identifies actual configuration changes and incomplete steps without guessing which skills depend on them.
+
 - `docs/agents/issue-tracker.md` and `docs/agents/domain.md` exist, plus `triage-labels.md` if `triage` is installed.
 - An `## Agent skills` section appears in the instruction file your harness actually reads, with a one-line summary pointing at each of those files.
 - The tracker it proposed matches the remote you really use, and the label strings match labels that really exist in your tracker.

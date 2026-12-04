@@ -10,6 +10,8 @@
 
 # Skills For Real Engineers
 
+> This fork is developing an independent, research-backed collection of economical AI skills. See [project direction](./ROADMAP.md), [design principles](./design-principles/PRINCIPLES.md) and [evaluation practice](./evaluations/README.md). The inherited upstream documentation below is retained pending a separate identity and packaging review.
+
 [![skills.sh](https://skills.sh/b/mattpocock/skills)](https://skills.sh/mattpocock/skills)
 
 My agent skills that I use every day to do real engineering - not vibe coding.
