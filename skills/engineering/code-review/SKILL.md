@@ -3,24 +3,24 @@ name: code-review
 description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
-Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
+Two-axis review of the requested changes since a fixed point:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings.
 
-The issue tracker should have been provided to you. If `docs/agents/issue-tracker.md` is missing, tell the user to run `/setup-matt-pocock-skills`.
+Use `docs/agents/issue-tracker.md` for tracker lookups when available. If absent, use a supplied or local spec; setup is not a prerequisite for reviewing code.
 
 ## Process
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Use the supplied fixed point or the starting commit recorded by `/implement`. If neither is known, ask. Resolve it to a commit (`git rev-parse --verify <fixed-point>^{commit}`) and pin the merge-base with HEAD. Stop on failure.
 
-Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+Select the requested scope: committed changes (`git diff <base> HEAD`), staged snapshot (`git diff --cached <base>`), or working tree (`git diff <base>` plus `git ls-files --others --exclude-standard`). For work in progress, default to the working tree; for a branch or PR, default to committed changes. To inspect staged and unstaged edits separately, use `git diff --cached` and `git diff` as needed. Record commits with `git log <base>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
+Apply the agreed task paths to these commands using `--` and explicit path arguments. Inspect untracked in-scope files as additions, including their contents; a list of names is not a review. Check both tracked diff and untracked files before declaring the working-tree scope empty. Exclude unrelated edits and ignored files unless expressly requested. If unrelated and task edits overlap and cannot be reliably separated, identify the ambiguity rather than inventing ownership. Report the scope, base and any exclusions. Do not stage, stash, commit, or otherwise modify the repository just to review it.
 
 ### 2. Identify the spec source
 
@@ -59,17 +59,17 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 **Standards sub-agent prompt** should include:
 
-- The full diff command and commit list.
+- The pinned base, selected scope, path restrictions, relevant diff command(s), untracked-file list when applicable, and commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
 **Spec sub-agent prompt** should include:
 
-- The diff command and commit list.
+- The same pinned base, scope, path restrictions, relevant diff command(s), untracked-file list when applicable, and commit list.
 - The path or fetched contents of the spec.
 - The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
 
-If the spec is missing, skip the Spec sub-agent and note this in the final report.
+If the spec is missing, skip the Spec sub-agent and note this in the final report. Instruct reviewers not to invoke this skill recursively, spawn additional agents or modify files. If the host cannot delegate, perform the two passes directly and disclose the lack of independence.
 
 ### 5. Aggregate
 
